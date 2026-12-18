@@ -1,0 +1,46 @@
+[
+  {
+    "name": "Classical",
+    "tracks": [
+      {
+        "title": "Koyunbaba op. 19 by Carlo Domeniconi",
+        "src": "music/classical/Koyunbaba op. 19 by Carlo Domeniconi.mp3"
+      }
+    ]
+  },
+  {
+    "name": "Ru con",
+    "tracks": [
+      {
+        "title": "Me Yeu Con",
+        "src": "music/ru-con/Me Yeu Con.mp3"
+      },
+      {
+        "title": "Thang Cuoi",
+        "src": "music/ru-con/Thang Cuoi.mp3"
+      }
+    ]
+  },
+  {
+    "name": "Nhạc thiếu nhi",
+    "tracks": [
+      {
+        "title": "Mot Con Vit",
+        "src": "music/thieu-nhi/Mot Con Vit.mp3"
+      }
+    ]
+  },
+  {
+    "name": "Nhạc tiếng Anh",
+    "tracks": [
+      {
+        "title": "Head Shoulders Knees And Toes",
+        "src": "music/english/Head Shoulders Knees And Toes.mp3"
+      },
+      {
+        "title": "If Youre Happy And You Know It",
+        "src": "music/english/If Youre Happy And You Know It.mp3"
+      }
+    ]
+  }
+]

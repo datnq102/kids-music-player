@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nhạc cho bé</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #fef7ed;
+      --card: #fff;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --accent: #f59e0b;
+      --text: #1c1917;
+      --muted: #78716c;
+      --border: #fde68a;
+      --shadow: 0 4px 14px rgba(234, 88, 12, 0.15);
+    }
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      font-size: 1.75rem;
+      color: var(--primary);
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+    .player-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 1.5rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: var(--shadow);
+      border: 3px solid var(--border);
+    }
+    .now-playing {
+      text-align: center;
+      margin-bottom: 1.25rem;
+      min-height: 2.5rem;
+    }
+    .now-playing .title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .now-playing .sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      padding: 0;
+      border: none;
+      background: none;
+      cursor: pointer;
+      display: inline-block;
+      line-height: 0;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.2s ease;
+      filter: drop-shadow(0 3px 10px rgba(234, 88, 12, 0.4));
+    }
+    .btn:hover { transform: scale(1.08); }
+    .btn:active { transform: scale(0.98); }
+    .btn .btn-circle { fill: #ea580c; transition: fill 0.2s ease; }
+    .btn:hover .btn-circle { fill: #c2410c; }
+    .btn .btn-symbol { fill: #fff; }
+    .btn-svg { display: block; width: 56px; height: 56px; }
+    .btn-play-pause .btn-svg { width: 72px; height: 72px; }
+    .playlist {
+      list-style: none;
+      max-height: 280px;
+      overflow-y: auto;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 2px solid var(--border);
+    }
+    .playlist li {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid #fef3c7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: background 0.15s;
+    }
+    .playlist li:last-child { border-bottom: none; }
+    .playlist li:hover { background: #fef3c7; }
+    .playlist li.playing {
+      background: #fff7ed;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .playlist li.empty {
+      cursor: default;
+      color: var(--muted);
+      justify-content: center;
+    }
+    .playlist li.empty:hover { background: transparent; }
+    .playlist .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .playlist li.playing .num { background: var(--primary); }
+    .playlist .track-title { flex: 1; }
+    audio { display: none; }
+    .progress-wrap {
+      height: 8px;
+      background: #fef3c7;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.2s;
+    }
+    .time {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .playlist-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .playlist-tab {
+      padding: 0.5rem 0.85rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fffbeb;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .playlist-tab:hover {
+      background: #fef3c7;
+      border-color: var(--accent);
+    }
+    .playlist-tab.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .playlist-tab:active { transform: scale(0.98); }
+  </style>
+</head>
+<body>
+  <h1>🎵 Nhạc cho bé</h1>
+  <div class="player-card">
+    <div class="playlist-tabs" id="playlist-tabs"></div>
+    <div class="now-playing">
+      <div class="title" id="now-title">Đang tải danh sách…</div>
+      <div class="sub" id="now-sub"></div>
+    </div>
+    <div class="time">
+      <span id="current-time">0:00</span>
+      <span id="total-time">0:00</span>
+    </div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btn-prev" title="Bài trước" aria-label="Bài trước"><svg class="btn-svg" viewBox="0 0 56 56" aria-hidden="true"><circle class="btn-circle" cx="28" cy="28" r="27"/><g class="btn-symbol" transform="translate(28,28)"><path d="M6.667-6v12l-8-6zM-1.333-6v12l-8-6z"/></g></svg></button>
+      <button class="btn btn-play-pause" id="btn-play" title="Phát / Tạm dừng" aria-label="Phát"><svg class="btn-svg" viewBox="0 0 72 72" aria-hidden="true"><circle class="btn-circle" cx="36" cy="36" r="35"/><g class="btn-symbol" transform="translate(36,36)"><path d="M-5.333-10v20l16-10z"/></g></svg></button>
+      <button class="btn" id="btn-next" title="Bài sau" aria-label="Bài sau"><svg class="btn-svg" viewBox="0 0 56 56" aria-hidden="true"><circle class="btn-circle" cx="28" cy="28" r="27"/><g class="btn-symbol" transform="translate(28,28)"><path d="M-8-6v12l8-6zM0-6v12l8-6z"/></g></svg></button>
+    </div>
+    <ul class="playlist" id="playlist"></ul>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+
+  <script>
+    (function() {
+      let PLAYLISTS = [];
+
+      const audio = document.getElementById('audio');
+      const btnPlay = document.getElementById('btn-play');
+      const progressWrap = document.getElementById('progress-wrap');
+      const progressBar = document.getElementById('progress-bar');
+      const nowTitle = document.getElementById('now-title');
+      const nowSub = document.getElementById('now-sub');
+      const currentTimeEl = document.getElementById('current-time');
+      const totalTimeEl = document.getElementById('total-time');
+      const playlistEl = document.getElementById('playlist');
+      const playlistTabsEl = document.getElementById('playlist-tabs');
+
+      let currentPlaylistIndex = 0;
+      let currentIndex = 0;
+      let isPlaying = false;
+      var playIcon = '<svg class="btn-svg" viewBox="0 0 72 72" aria-hidden="true"><circle class="btn-circle" cx="36" cy="36" r="35"/><g class="btn-symbol" transform="translate(36,36)"><path d="M-5.333-10v20l16-10z"/></g></svg>';
+      var pauseIcon = '<svg class="btn-svg" viewBox="0 0 72 72" aria-hidden="true"><circle class="btn-circle" cx="36" cy="36" r="35"/><g class="btn-symbol" transform="translate(36,36)"><path d="M-7-8h4v16h-4zM3-8h4v16h-4z"/></g></svg>';
+
+      function setPlayButtonIcon(playing) {
+        btnPlay.innerHTML = playing ? pauseIcon : playIcon;
+      }
+
+      function getPlaylist() {
+        return (PLAYLISTS[currentPlaylistIndex] && PLAYLISTS[currentPlaylistIndex].tracks) || [];
+      }
+
+      function trackUrl(src) {
+        return src.split('/').map(function(part) { return encodeURIComponent(part); }).join('/');
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || isNaN(sec)) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function renderTabs() {
+        playlistTabsEl.innerHTML = '';
+        PLAYLISTS.forEach((pl, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'playlist-tab' + (i === currentPlaylistIndex ? ' active' : '');
+          btn.textContent = pl.name + (pl.tracks.length ? ' (' + pl.tracks.length + ')' : '');
+          btn.addEventListener('click', () => switchPlaylist(i));
+          playlistTabsEl.appendChild(btn);
+        });
+      }
+
+      function switchPlaylist(index) {
+        if (index === currentPlaylistIndex) return;
+        currentPlaylistIndex = index;
+        currentIndex = 0;
+        audio.pause();
+        audio.removeAttribute('src');
+        isPlaying = false;
+        setPlayButtonIcon(false);
+        btnPlay.setAttribute('aria-label', 'Phát');
+        progressBar.style.width = '0%';
+        currentTimeEl.textContent = '0:00';
+        totalTimeEl.textContent = '0:00';
+        nowTitle.textContent = 'Chọn bài để nghe';
+        const pl = getPlaylist();
+        nowSub.textContent = pl.length > 0 ? '1 / ' + pl.length : '';
+        renderTabs();
+        renderPlaylist();
+      }
+
+      function renderPlaylist() {
+        const list = getPlaylist();
+        playlistEl.innerHTML = '';
+        if (list.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'empty';
+          li.textContent = 'Chưa có file MP3 trong thư mục này';
+          playlistEl.appendChild(li);
+          return;
+        }
+        list.forEach((track, i) => {
+          const li = document.createElement('li');
+          li.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="track-title">' + escapeHtml(track.title) + '</span>';
+          if (i === currentIndex && audio.src) li.classList.add('playing');
+          li.addEventListener('click', () => playTrack(i));
+          playlistEl.appendChild(li);
+        });
+      }
+
+      function escapeHtml(s) {
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      function playTrack(index) {
+        const list = getPlaylist();
+        if (index < 0 || index >= list.length) return;
+        currentIndex = index;
+        const track = list[currentIndex];
+        nowTitle.textContent = track.title;
+        nowSub.textContent = (currentIndex + 1) + ' / ' + list.length;
+        const rel = trackUrl(track.src);
+        const absolute = new URL(rel, window.location.href).href;
+        if (audio.src === absolute) {
+          audio.pause();
+          audio.currentTime = 0;
+        } else {
+          audio.src = rel;
+        }
+        const pending = audio.play();
+        if (pending && pending.catch) pending.catch(function() {});
+        isPlaying = true;
+        setPlayButtonIcon(true);
+        btnPlay.setAttribute('aria-label', 'Tạm dừng');
+        renderPlaylist();
+      }
+
+      function pause() {
+        audio.pause();
+        isPlaying = false;
+        setPlayButtonIcon(false);
+        btnPlay.setAttribute('aria-label', 'Phát');
+      }
+
+      function play() {
+        const list = getPlaylist();
+        if (list.length === 0) return;
+        if (!audio.src || audio.src === window.location.href) playTrack(currentIndex || 0);
+        else {
+          audio.play().catch(function() {});
+          isPlaying = true;
+          setPlayButtonIcon(true);
+          btnPlay.setAttribute('aria-label', 'Tạm dừng');
+        }
+      }
+
+      function next() {
+        const list = getPlaylist();
+        if (!list.length) return;
+        playTrack(currentIndex + 1 < list.length ? currentIndex + 1 : 0);
+      }
+
+      function prev() {
+        const list = getPlaylist();
+        if (!list.length) return;
+        if (audio.currentTime > 3) {
+          audio.currentTime = 0;
+          return;
+        }
+        playTrack(currentIndex - 1 < 0 ? list.length - 1 : currentIndex - 1);
+      }
+
+      audio.addEventListener('timeupdate', function() {
+        const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        progressBar.style.width = p + '%';
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+      });
+
+      audio.addEventListener('loadedmetadata', function() {
+        totalTimeEl.textContent = formatTime(audio.duration);
+      });
+
+      audio.addEventListener('ended', next);
+
+      audio.addEventListener('error', function() {
+        const list = getPlaylist();
+        const track = list[currentIndex];
+        if (!track) return;
+        nowTitle.textContent = track.title;
+        nowSub.textContent = 'Không mở được file';
+        isPlaying = false;
+        setPlayButtonIcon(false);
+      });
+
+      progressWrap.addEventListener('click', function(e) {
+        if (!audio.duration) return;
+        const x = e.offsetX / progressWrap.offsetWidth;
+        audio.currentTime = x * audio.duration;
+      });
+
+      btnPlay.addEventListener('click', function() {
+        if (isPlaying) pause();
+        else play();
+      });
+
+      document.getElementById('btn-next').addEventListener('click', next);
+      document.getElementById('btn-prev').addEventListener('click', prev);
+
+      fetch('playlist.json')
+        .then(function(res) {
+          if (!res.ok) throw new Error('playlist');
+          return res.json();
+        })
+        .then(function(data) {
+          PLAYLISTS = Array.isArray(data) ? data : [];
+          PLAYLISTS.forEach(function(pl) {
+            pl.tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+          });
+          const withTracks = PLAYLISTS.findIndex(function(pl) { return pl.tracks.length > 0; });
+          currentPlaylistIndex = withTracks >= 0 ? withTracks : 0;
+          nowTitle.textContent = 'Chọn bài để nghe';
+          const list = getPlaylist();
+          nowSub.textContent = list.length ? ('1 / ' + list.length) : '';
+          renderTabs();
+          renderPlaylist();
+        })
+        .catch(function() {
+          nowTitle.textContent = 'Không tải được danh sách';
+          nowSub.textContent = 'Chạy npm run playlist rồi mở bằng local server';
+        });
+    })();
+  </script>
+</body>
+</html>
